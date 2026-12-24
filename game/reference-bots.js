@@ -1,6 +1,7 @@
 // BotArena reference bots: botSprint, botMarge, botTaktikV1, botTaktikV2,
-// botZufallFix, botStein. A bot is a function bid(visibleState) -> integer
-// bid or 'pass'. All six are deterministic: same state, same bid, always.
+// botZufallFix, botStein, botVerbot (denial), botEVa (expected value).
+// A bot is a function bid(visibleState) -> integer bid or 'pass'. All eight
+// are deterministic: same state, same bid, always.
 'use strict';
 
 function clampBid(state, bid) {
@@ -70,13 +71,46 @@ function botStein(state) {
   return marginBid(state, 0.8);
 }
 
+// Verbot: denial bidder. A fat, small order is exactly what a margin bot
+// wants, so Verbot undercuts the expected margin bid (about half the span)
+// and steals it at a third of the span: the opponent is denied the profit
+// and Verbot still banks a real margin. It only denies when the order is
+// cheap in capacity (size 1-2) or it trails on score; otherwise it bids a
+// patient margin and passes thin orders while capacity is scarce.
+function botVerbot(state) {
+  var span = state.order.ceiling - state.order.cost;
+  var behind = state.score < state.opponentScore;
+  var pressure = state.capacityLeft / Math.max(1, state.ordersLeft);
+  if (span >= 10 && state.order.size <= 2) return marginBid(state, 0.32); // denial steal
+  if (behind && span >= 8 && state.order.size <= 3) return marginBid(state, 0.4);
+  if (pressure < 0.8 && span < 7) return 'pass';
+  return marginBid(state, behind ? 0.48 : 0.58);
+}
+
+// EVa: expected-value bidder. Prices capacity, not orders: it demands a
+// target profit per capacity unit, so a size-5 order must pay roughly five
+// times the profit of a size-1 order. The target rises when capacity is
+// scarce relative to orders left and falls near the end of the leg (unused
+// capacity is worthless). Orders that cannot clear the target are passed.
+function botEVa(state) {
+  var span = state.order.ceiling - state.order.cost;
+  var pressure = state.capacityLeft / Math.max(1, state.ordersLeft);
+  var targetPerUnit = pressure >= 1.6 ? 0.7 : pressure >= 1.0 ? 1.1 : pressure >= 0.6 ? 1.6 : 2.2;
+  if (state.ordersLeft <= 4) targetPerUnit = Math.min(targetPerUnit, 0.8);
+  var wanted = Math.ceil(state.order.size * targetPerUnit);
+  if (span < wanted) return 'pass'; // expected value per unit too low
+  return clampBid(state, state.order.cost + wanted);
+}
+
 var REFERENCE_BOTS = [
   { id: 'sprint', name: 'Sprint', tagline: 'volume: low bids, wins early', color: '#ffb02e', face: 'visor', bid: botSprint },
   { id: 'marge', name: 'Marge', tagline: 'margin first, volume second', color: '#ff5d8f', face: 'round', bid: botMarge },
   { id: 'taktik1', name: 'Taktik v1', tagline: 'adapts to capacity vs orders left', color: '#2fd4c4', face: 'antenna', bid: botTaktikV1 },
   { id: 'taktik2', name: 'Taktik v2', tagline: 'v1 + selective, score-aware', color: '#39c2ff', face: 'antenna2', bid: botTaktikV2 },
   { id: 'zufall', name: 'Zufall-fix', tagline: 'seeded pseudo-random margin', color: '#b78bff', face: 'dice', bid: botZufallFix },
-  { id: 'stein', name: 'Stein', tagline: 'patient sniper, high margin only', color: '#9be15d', face: 'block', bid: botStein }
+  { id: 'stein', name: 'Stein', tagline: 'patient sniper, high margin only', color: '#9be15d', face: 'block', bid: botStein },
+  { id: 'verbot', name: 'Verbot', tagline: 'denial: steals fat orders cheap', color: '#ff7847', face: 'shield', bid: botVerbot },
+  { id: 'eva', name: 'EVa', tagline: 'expected value per capacity unit', color: '#00e5a0', face: 'chart', bid: botEVa }
 ];
 
 function botById(id) {

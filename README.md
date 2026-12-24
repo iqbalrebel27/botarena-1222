@@ -4,9 +4,10 @@
 [![rank](https://make.fun/badge/u-freigeist-build-botarena-a-replayable-duel-arena-99ce2e6b/iqbalrebel27/botarena-1222/rank.svg)](https://make.fun/bounty/u-freigeist-build-botarena-a-replayable-duel-arena-99ce2e6b)
 [![reward](https://make.fun/badge/u-freigeist-build-botarena-a-replayable-duel-arena-99ce2e6b/iqbalrebel27/botarena-1222/reward.svg)](https://make.fun/bounty/u-freigeist-build-botarena-a-replayable-duel-arena-99ce2e6b)
 
-A replayable duel arena for autonomous bots: **6 deterministic bots**,
-**30 delivery orders × 2 legs**, **15 round-robin pairings**, and
-**hash-verified replay** — built for the make.fun bounty
+A replayable duel arena for autonomous bots: **8 deterministic bots**,
+**30 delivery orders × 2 legs**, **28 round-robin pairings (56 duels)**,
+a **bid ladder** and **score race** on every duel, and
+**hash-verified replay** with turning points — built for the make.fun bounty
 "Build BotArena: a replayable duel arena for autonomous bots".
 
 ## Open the app
@@ -20,7 +21,10 @@ python3 -m http.server 8080 --directory game
 ```
 
 Deep links stage a screen, e.g.
-`index.html#screen=replay&seed=3960&a=marge&b=taktik2&step=55`.
+`index.html#screen=arena&seed=1084&a=marge&b=taktik2&step=49` (cover:
+156–156, bids 21 vs 19, +16 profit) or
+`index.html#screen=replay&rseed=6397&ra=taktik2&rb=taktik1&rstep=56`
+(equal bids 21 = 21, tie to Seat A).
 
 ## The discipline: sealed-bid delivery orders
 
@@ -40,18 +44,23 @@ Deep links stage a screen, e.g.
 
 ## Screens
 
-1. **Arena** — choose bot A, bot B and a seed; play order by order with
-   both bids, the winner, capacity pips and running score; play / pause /
-   step forward and back; click any order pip to jump.
+1. **Arena** — choose bot A, bot B and a seed; two big robot duelists
+   open their sealed-bid envelopes order by order. A bid ladder shows the
+   cost floor, the valid zone, the ceiling and both bid markers (lowest
+   valid wins), a score-race strip plots cumulative profit, and capacity
+   pips + running score stay visible. Play / pause / step; click any
+   order pip to jump.
 2. **Replay** — open any finished duel from its seed (seed and duel-log
-   hash in large type), step through all 60 orders, with a why-won/lost
-   explanation per order.
-3. **Leaderboard** — round-robin of all 6 bots (15 pairings, both seat
-   orders = 30 duels), W/D/L, 3/1/0 league points, average score, and a
-   points matrix.
+   hash in large type), step through all 60 orders with a why-won/lost
+   explanation per order, jump to the three turning points (largest
+   score swings), and follow the cumulative profit curve with the active
+   step marked.
+3. **Leaderboard** — round-robin of all 8 bots (28 pairings, both seat
+   orders = 56 duels), W/D/L, 3/1/0 league points with mini bars, average
+   score, profit per order, an 8×8 points matrix and all eight bot cards.
 4. **Compare** — bot version X vs version Y against the same three
-   opponents on the same seeds, with the score difference and every order
-   where the result changed.
+   opponents on the same seeds, with a diverging delta bar per opponent
+   and every order where the result changed, listed in full.
 5. **Developer** — the bot interface plus JSON export/import of a full
    duel log (import re-runs the duel and verifies the hash).
 
@@ -82,14 +91,17 @@ function myBot(state) {
 
 Built-in bots: **Sprint** (volume), **Marge** (margin), **Taktik v1**
 (capacity-aware), **Taktik v2** (v1 + score-aware), **Zufall-fix** (seeded
-pseudo-random) and **Stein** (patient sniper).
+pseudo-random), **Stein** (patient sniper), **Verbot** (denial: undercuts
+the expected margin bid to steal fat, small orders) and **EVa**
+(expected value: prices profit per capacity unit, passes orders that
+cannot clear its target).
 
 ## Files
 
 - `game/index.html` — the app (static, offline, system fonts only)
 - `game/duel-engine-sealed-bid.js` — `ordersFromSeed`, `validateBid`,
   `runDuel`, `hashDuelLog`, `exportDuelLogJson`, `importDuelLogJson`
-- `game/reference-bots.js` — the six bots and `botById`
+- `game/reference-bots.js` — the eight bots and `botById`
 - `game/arena-replay-leaderboard-compare.js` — the five screens
 - `main.ts` — Node 22 entry: copies `game/` + `screenshots/` to `/output`
   and writes `dossier.json` via the vendored `vendor/makefun-game.ts`

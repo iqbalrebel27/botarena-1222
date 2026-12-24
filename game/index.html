@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SEALED BID ARENA — BotArena: 6 deterministic bots, 30 orders x 2 legs, hash-verified replay</title>
+<title>SEALED BID ARENA — BotArena: 8 deterministic bots, bid ladder, 30 orders x 2 legs, hash-verified replay</title>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -12,7 +12,7 @@
     <div class="brand-mark" aria-hidden="true">⚖</div>
     <div>
       <h1>SEALED BID ARENA</h1>
-      <p>BotArena · 6 deterministic bots · 30 orders × 2 legs · 15 pairings · hash-verified replay</p>
+      <p>BotArena · 8 bots · 30 orders × 2 legs · 28 pairings · 56 duels</p>
     </div>
   </div>
   <nav class="tabs" aria-label="Screens">
@@ -23,18 +23,18 @@
     <button data-screen="developer" class="tab">5 Developer</button>
   </nav>
   <div class="seed-chip" title="Duel seed and log hash">
-    <span>SEED <b id="chip-seed">3960</b></span>
-    <span>HASH <b id="chip-hash">0e534ed4</b></span>
+    <span>SEED <b id="chip-seed">1084</b></span>
+    <span>HASH <b id="chip-hash">fb4c33e8</b></span>
   </div>
 </header>
 
 <div class="rules-strip">
-  <span><b>30 orders</b> per leg, size 1–5, ceiling 8–28</span>
-  <span>capacity <b>24</b> per bot, reset each leg</span>
-  <span>valid bid: integer <b>&gt; cost 3/unit</b>, ≤ ceiling, capacity ≥ size</span>
-  <span><b>lowest valid bid wins</b> · tie → <b>Seat A</b></span>
+  <span><b>30 orders</b>/leg · size 1–5 · ceiling 8–28</span>
+  <span>capacity <b>24</b>/bot, reset each leg</span>
+  <span>valid: integer <b>&gt; cost 3/unit</b>, ≤ ceiling, capacity ≥ size</span>
+  <span><b>lowest valid wins</b> · tie → <b>Seat A</b></span>
   <span>winner earns <b>bid − cost</b></span>
-  <span>sequence played twice, seats swapped</span>
+  <span>played twice, seats swapped</span>
 </div>
 
 <main>
@@ -43,7 +43,7 @@
     <div class="controls">
       <label>Bot A <select id="arena-a"></select></label>
       <label>Bot B <select id="arena-b"></select></label>
-      <label>Seed <input id="arena-seed" type="number" value="3960"></label>
+      <label>Seed <input id="arena-seed" type="number" value="1084"></label>
       <button id="arena-new" class="btn primary">▶ New duel</button>
       <button id="arena-play" class="btn">▶ Play</button>
       <button id="arena-back" class="btn">◀ Step</button>
@@ -58,7 +58,7 @@
       </div>
       <div class="panel dev-strip">
         <h3>DEVELOPER</h3>
-        <code>bot(state) → integer bid | 'pass'</code>
+        <code>bot(state) → bid | 'pass'</code>
         <p>state: order {size, ceiling, cost}, capacityLeft, score, ordersLeft…</p>
         <div class="dev-strip-btns">
           <button id="strip-export" class="btn small">Export duel JSON</button>
@@ -73,26 +73,30 @@
     <div class="replay-hero">
       <div>
         <div class="hero-label">REPLAY · SEED</div>
-        <div class="hero-seed" id="replay-seed">3960</div>
+        <div class="hero-seed" id="replay-seed">6397</div>
       </div>
       <div>
         <div class="hero-label">DUEL-LOG HASH</div>
-        <div class="hero-hash" id="replay-hash">0e534ed4</div>
+        <div class="hero-hash" id="replay-hash">5771c11f</div>
       </div>
       <div class="replay-verdict" id="replay-verdict"></div>
     </div>
     <div class="controls">
       <label>Bot A <select id="replay-a"></select></label>
       <label>Bot B <select id="replay-b"></select></label>
-      <label>Seed <input id="replay-seed-input" type="number" value="3960"></label>
+      <label>Seed <input id="replay-seed-input" type="number" value="6397"></label>
       <button id="replay-open" class="btn primary">Open replay</button>
       <button id="replay-back" class="btn">◀ Prev order</button>
       <button id="replay-fwd" class="btn">Next order ▶</button>
-      <input id="replay-slider" type="range" min="1" max="60" value="22" aria-label="Replay step">
+      <input id="replay-slider" type="range" min="1" max="60" value="56" aria-label="Replay step">
       <span id="replay-position" class="position"></span>
     </div>
     <div id="replay-stage"></div>
-    <div class="panel why-panel"><h3>WHY THIS ORDER?</h3><div id="replay-why"></div></div>
+    <div class="replay-bottom">
+      <div class="panel why-panel"><h3>WHY THIS ORDER?</h3><div id="replay-why"></div></div>
+      <div class="panel"><h3>TURNING POINTS <span>biggest score swings — click to jump</span></h3><div id="replay-turning"></div></div>
+      <div class="panel curve-panel"><h3>CUMULATIVE PROFIT CURVE <span>marker = active step</span></h3><div id="replay-curve"></div></div>
+    </div>
   </section>
 
   <!-- 3 LEADERBOARD -->
@@ -100,7 +104,7 @@
     <div class="controls">
       <label>League seed <input id="league-seed" type="number" value="2026"></label>
       <button id="league-run" class="btn primary">Run round-robin</button>
-      <span class="position">15 pairings × both seat orders = 30 duels · 3 / 1 / 0 points</span>
+      <span class="position">28 pairings × both seat orders = 56 duels · 3 / 1 / 0 points</span>
     </div>
     <div class="league-grid">
       <div class="panel"><h3>LEADERBOARD</h3><div id="league-table"></div></div>
@@ -121,7 +125,7 @@
       <button id="compare-run" class="btn primary">Compare versions</button>
     </div>
     <div class="compare-grid">
-      <div class="panel"><h3>SAME OPPONENTS · SAME SEEDS</h3><div id="compare-table"></div></div>
+      <div class="panel"><h3>SAME OPPONENTS · SAME SEEDS</h3><div id="compare-table"></div><div id="compare-chart"></div></div>
       <div class="panel"><h3>ORDERS WHERE THE RESULT CHANGED</h3><div id="compare-changed"></div></div>
     </div>
   </section>
