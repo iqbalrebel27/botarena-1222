@@ -65,21 +65,30 @@ function botHeadSvg(bot, cx, cy, s) {
   return ears + head + botEyesSvg(bot, cx, cy, s);
 }
 
-// Big duelist: head, torso with chest gauge, one arm down, the other
-// holding its opened sealed-bid envelope, legs on a plinth.
-function botFigureSvg(bot, won) {
+// Big duelist: head, torso with chest gauge, winner throws one arm up,
+// loser droops with a sweat drop, the other hand holds its opened
+// sealed-bid envelope, legs on a plinth.
+function botFigureSvg(bot, won, lost) {
   var c = bot.color;
+  var freeArm = won
+    ? '<path d="M40 84 Q18 74 14 48" stroke="' + c + '" stroke-width="11" fill="none" stroke-linecap="round"/>' +
+      '<circle cx="13" cy="44" r="7.5" fill="#fffdf6" stroke="#17203a" stroke-width="2.5"/>' +
+      '<path d="M4 30 l-3 -8 M14 28 l0 -9 M24 30 l4 -8" stroke="#ffb02e" stroke-width="3.5" stroke-linecap="round"/>'
+    : '<path d="M40 84 Q22 96 20 116" stroke="' + c + '" stroke-width="11" fill="none" stroke-linecap="round"/>' +
+      '<circle cx="20" cy="118" r="7" fill="#fffdf6" stroke="#17203a" stroke-width="2.5"/>';
+  var sweat = lost
+    ? '<path d="M104 22 q7 11 0 16 q-7 -5 0 -16" fill="#4dabf7" stroke="#1971c2" stroke-width="1.8"/>'
+    : '';
   return '<svg class="bot-figure" viewBox="0 0 132 158" role="img" aria-label="' + esc(bot.name) + ' robot duelist">' +
-    '<ellipse cx="66" cy="150" rx="46" ry="6" fill="#0a1222"/>' +
-    '<rect x="48" y="122" width="13" height="24" rx="5" fill="#22345c"/><rect x="72" y="122" width="13" height="24" rx="5" fill="#22345c"/>' +
-    '<rect x="42" y="143" width="24" height="7" rx="3.5" fill="' + c + '"/><rect x="68" y="143" width="24" height="7" rx="3.5" fill="' + c + '"/>' +
-    '<path d="M40 84 Q22 96 20 116" stroke="' + c + '" stroke-width="11" fill="none" stroke-linecap="round"/>' +
-    '<circle cx="20" cy="118" r="7" fill="#e8ecf6"/>' +
-    '<rect x="38" y="74" width="56" height="54" rx="14" fill="#182747" stroke="' + c + '" stroke-width="3"/>' +
-    '<rect x="48" y="86" width="36" height="22" rx="6" fill="#0a1222"/>' +
+    '<ellipse cx="66" cy="150" rx="46" ry="6" fill="rgba(23,32,58,.18)"/>' +
+    '<rect x="48" y="122" width="13" height="24" rx="5" fill="#17203a"/><rect x="72" y="122" width="13" height="24" rx="5" fill="#17203a"/>' +
+    '<rect x="42" y="143" width="24" height="7" rx="3.5" fill="' + c + '" stroke="#17203a" stroke-width="1.8"/><rect x="68" y="143" width="24" height="7" rx="3.5" fill="' + c + '" stroke="#17203a" stroke-width="1.8"/>' +
+    freeArm +
+    '<rect x="38" y="74" width="56" height="54" rx="14" fill="#fffdf6" stroke="#17203a" stroke-width="3"/>' +
+    '<rect x="48" y="86" width="36" height="22" rx="6" fill="#17203a"/>' +
     '<rect x="52" y="98" width="5" height="7" fill="' + c + '"/><rect x="60" y="94" width="5" height="11" fill="' + c + '"/>' +
     '<rect x="68" y="90" width="5" height="15" fill="' + c + '"/><rect x="76" y="95" width="5" height="10" fill="' + c + '"/>' +
-    '<circle cx="66" cy="118" r="5" fill="' + (won ? '#9be15d' : c) + '"/>' +
+    '<circle cx="66" cy="118" r="5" fill="' + (won ? '#12b76a' : c) + '" stroke="#17203a" stroke-width="1.8"/>' +
     '<path d="M92 84 Q110 92 112 106" stroke="' + c + '" stroke-width="11" fill="none" stroke-linecap="round"/>' +
     '<g transform="rotate(-8 108 112)">' +
     '<rect x="88" y="100" width="42" height="28" rx="3" fill="#f4ecd8"/>' +
@@ -87,7 +96,7 @@ function botFigureSvg(bot, won) {
     '<path d="M88 100 L109 86 L130 100" fill="#e7dcc0" stroke="#c9b98a" stroke-width="2"/>' +
     '<circle cx="109" cy="114" r="6" fill="#c0392b"/><circle cx="109" cy="114" r="2.6" fill="#e74c3c"/>' +
     '</g>' +
-    botHeadSvg(bot, 66, 42, 1.15) +
+    botHeadSvg(bot, 66, 42, 1.15) + sweat +
     '</svg>';
 }
 
@@ -166,13 +175,19 @@ function scoreRaceSvg(duel, step, full, width, height) {
     return '<polyline points="' + pts.join(' ') + '" fill="none" stroke="' + bot.color +
       '" stroke-width="' + width + '" opacity="' + opacity + '" stroke-linejoin="round"/>';
   }
+  function area(bot, upto) {
+    var pts = [X(0).toFixed(1) + ',' + Y(0).toFixed(1)];
+    for (var s = 0; s <= upto; s++) pts.push(X(s).toFixed(1) + ',' + Y(series[bot.id][s]).toFixed(1));
+    pts.push(X(upto).toFixed(1) + ',' + Y(0).toFixed(1));
+    return '<polygon points="' + pts.join(' ') + '" fill="' + bot.color + '" opacity="0.16"/>';
+  }
   var totals = runningTotals(duel, step);
   var legSplit = '<line x1="' + X(30) + '" y1="' + padT + '" x2="' + X(30) + '" y2="' + (H - padB) +
-    '" stroke="#3a578c" stroke-dasharray="3 4"/><text x="' + (X(30) + 4) + '" y="' + (H - 3) +
-    '" font-size="10" fill="#8fa3c8">leg 2 · seats swap</text>';
-  var marker = '<line x1="' + X(step) + '" y1="' + padT + '" x2="' + X(step) + '" y2="' + (H - padB) + '" stroke="#fff" stroke-width="1.5" opacity=".8"/>' +
+    '" stroke="#b8a878" stroke-dasharray="3 4"/><text x="' + (X(30) + 4) + '" y="' + (H - 3) +
+    '" font-size="10" fill="#8a7a52">leg 2 · seats swap</text>';
+  var marker = '<line x1="' + X(step) + '" y1="' + padT + '" x2="' + X(step) + '" y2="' + (H - padB) + '" stroke="#17203a" stroke-width="1.5" opacity=".55"/>' +
     [a, b].map(function (bot) {
-      return '<circle cx="' + X(step) + '" cy="' + Y(series[bot.id][step]) + '" r="4.5" fill="' + bot.color + '" stroke="#0a1222" stroke-width="2"/>';
+      return '<circle cx="' + X(step) + '" cy="' + Y(series[bot.id][step]) + '" r="4.5" fill="' + bot.color + '" stroke="#17203a" stroke-width="2"/>';
     }).join('');
   var lx = step > 44 ? X(step) - 9 : X(step) + 9;
   var anchor = step > 44 ? ' text-anchor="end"' : '';
@@ -182,12 +197,13 @@ function scoreRaceSvg(duel, step, full, width, height) {
       esc(bot.name) + ' ' + totals[bot.id] + '</text>';
   }).join('');
   if (Math.abs(Y(series[a.id][step]) - Y(series[b.id][step])) < 15) {
-    labels = '<text x="' + lx + '" y="' + Math.max(12, Y(series[a.id][step]) - 6) + '"' + anchor + ' font-size="15" font-weight="900" fill="' + a.color + '" stroke="#0a1222" stroke-width="3.5" paint-order="stroke">' + esc(a.name) + ' ' + totals[a.id] + '</text>' +
-      '<text x="' + lx + '" y="' + Math.min(H - 2, Y(series[b.id][step]) + 17) + '"' + anchor + ' font-size="15" font-weight="900" fill="' + b.color + '" stroke="#0a1222" stroke-width="3.5" paint-order="stroke">' + esc(b.name) + ' ' + totals[b.id] + '</text>';
+    labels = '<text x="' + lx + '" y="' + Math.max(12, Y(series[a.id][step]) - 6) + '"' + anchor + ' font-size="15" font-weight="900" fill="' + a.color + '" stroke="#fffdf6" stroke-width="3.5" paint-order="stroke">' + esc(a.name) + ' ' + totals[a.id] + '</text>' +
+      '<text x="' + lx + '" y="' + Math.min(H - 2, Y(series[b.id][step]) + 17) + '"' + anchor + ' font-size="15" font-weight="900" fill="' + b.color + '" stroke="#fffdf6" stroke-width="3.5" paint-order="stroke">' + esc(b.name) + ' ' + totals[b.id] + '</text>';
   }
   return '<svg class="race" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="img" aria-label="Cumulative score race">' +
-    legSplit + (full ? line(a, 60, 2, 0.3) + line(b, 60, 2, 0.3) : '') +
-    line(a, step, 3.2, 1) + line(b, step, 3.2, 1) + marker + labels + '</svg>';
+    legSplit + area(a, step) + area(b, step) +
+    (full ? line(a, 60, 2, 0.3) + line(b, 60, 2, 0.3) : '') +
+    line(a, step, 3.4, 1) + line(b, step, 3.4, 1) + marker + labels + '</svg>';
 }
 
 // Bid ladder: cost floor .. ceiling scale, valid zone shaded, both bid
@@ -229,13 +245,24 @@ function botCardHtml(bot, seat, entry, runningScore) {
   var cap = entry.capacityAfter[seat];
   var pips = '';
   for (var i = 0; i < 24; i++) pips += '<i class="' + (i < cap ? 'on' : '') + '"></i>';
-  return '<div class="bot-card' + (won ? ' winner' : '') + '" style="--bot:' + bot.color + '">' +
-    (won ? '<div class="win-ribbon">WINS ORDER +' + entry.profit + '</div>' : '') +
+  var confetti = '';
+  if (won) {
+    var cols = ['#ffb02e', '#ff5d8f', '#2fd4c4', '#39c2ff', '#9be15d'];
+    confetti = '<div class="confetti" aria-hidden="true">';
+    for (var k = 0; k < 12; k++) {
+      confetti += '<i style="left:' + ((k * 61) % 94 + 2) + '%;top:' + ((k * 37) % 34 + 58) +
+        '%;background:' + cols[k % 5] + ';transform:rotate(' + ((k * 47) % 80 - 40) + 'deg)"></i>';
+    }
+    confetti += '</div>';
+  }
+  return '<div class="bot-card' + (won ? ' winner' : entry.winnerSeat ? ' loser' : '') + '" style="--bot:' + bot.color + '">' +
+    confetti +
+    (won ? '<div class="win-stamp">WINS +' + entry.profit + '</div>' : '') +
     '<div class="seat">SEAT ' + seat + (seat === 'A' ? ' · tie priority' : '') + '</div>' +
     '<div class="bot-head"><div><div class="bot-name">' + esc(bot.name) + '</div>' +
     '<div class="bot-tag">' + esc(bot.tagline) + '</div></div>' +
     '<div class="bot-score"><span class="num">' + runningScore + '</span><span class="lbl">RUNNING<br>SCORE</span></div></div>' +
-    '<div class="bot-body">' + botFigureSvg(bot, won) +
+    '<div class="bot-body">' + botFigureSvg(bot, won, !!entry.winnerSeat && !won) +
     '<div class="bot-side">' +
     '<div class="cap-label"><span>CAPACITY (LEG ' + entry.leg + ')</span><span>' + cap + ' / 24</span></div>' +
     '<div class="cap-pips">' + pips + '</div>' +
@@ -259,8 +286,8 @@ function stageHtml(duel, step, timelineClick, showRace) {
     var globalStep = legIdx * 30 + i + 1;
     var cls = globalStep < step ? 'done' : globalStep === step ? 'done current' : '';
     var bg = globalStep <= step
-      ? (en.winnerBot ? botById(en.winnerBot).color : '#5a6c92')
-      : '#14213d';
+      ? (en.winnerBot ? botById(en.winnerBot).color : '#c9ced6')
+      : '#efe6cf';
     return '<button class="' + cls + '" data-step="' + globalStep + '" title="Order ' + en.index +
       '" style="background:' + bg + '">' + en.index + '</button>';
   }).join('');
@@ -286,7 +313,7 @@ function stageHtml(duel, step, timelineClick, showRace) {
     '<div class="timeline" data-timeline="' + timelineClick + '">' + pips + '</div>' +
     '<div class="timeline-legend"><span><i style="background:' + botA.color + '"></i>' + esc(botA.name) + ' won</span>' +
     '<span><i style="background:' + botB.color + '"></i>' + esc(botB.name) + ' won</span>' +
-    '<span><i style="background:#5a6c92"></i>no winner</span>' +
+    '<span><i style="background:#c9ced6"></i>no winner</span>' +
     '<span>Leg ' + entry.leg + ' of 2 · seats swap in leg 2 · capacity resets to 24</span></div>';
 }
 
@@ -300,22 +327,48 @@ function logRowHtml(entry) {
 }
 
 /* ---------------- Arena ---------------- */
-var arena = { duel: null, step: 49, timer: null };
+var arena = { duel: null, step: 47, timer: null };
 
 function setChip(duel) {
   $('chip-seed').textContent = duel.seed;
   $('chip-hash').textContent = duel.hash;
 }
 
+// Giant match banner: who vs who, the running score race, DEAD HEAT /
+// leader state, and the seed + duel-log hash in thumbnail-readable type.
+function matchBannerHtml(duel, step) {
+  var legIdx = step <= 30 ? 0 : 1;
+  var leg = duel.legs[legIdx];
+  var botA = botById(leg.seatA), botB = botById(leg.seatB);
+  var totals = runningTotals(duel, step);
+  var sa = totals[botA.id], sb = totals[botB.id];
+  var state = sa === sb
+    ? '<span class="mb-state">DEAD HEAT</span>'
+    : '<span class="mb-state lead">' + esc((sa > sb ? botA : botB).name) + ' LEADS BY ' + Math.abs(sa - sb) + '</span>';
+  function side(bot, seat, score, right) {
+    var face = '<svg class="mb-face" viewBox="0 0 80 84" aria-hidden="true">' + botHeadSvg(bot, 40, 44, 1.05) + '</svg>';
+    var name = '<div><div class="mb-seat">SEAT ' + seat + (seat === 'A' ? ' · TIE PRIORITY' : '') + '</div>' +
+      '<div class="mb-name">' + esc(bot.name) + '</div></div>';
+    var num = '<div class="mb-score">' + score + '</div>';
+    return '<div class="mb-side' + (right ? ' right' : '') + '" style="--bot:' + bot.color + '">' +
+      (right ? num + name + face : face + name + num) + '</div>';
+  }
+  return '<div class="match-banner">' + side(botA, 'A', sa, false) +
+    '<div class="mb-mid">' + state +
+    '<div class="mb-seedhash">SEED <b>' + duel.seed + '</b> · HASH <b class="hh">' + duel.hash + '</b></div></div>' +
+    side(botB, 'B', sb, true) + '</div>';
+}
+
 function renderArenaDuel() {
   var duel = arena.duel, step = arena.step;
+  $('arena-banner').innerHTML = matchBannerHtml(duel, step);
   $('arena-stage').innerHTML = stageHtml(duel, step, 'arena', true);
   var legIdx = step <= 30 ? 0 : 1;
   $('arena-position').textContent = 'Leg ' + (legIdx + 1) + ' · order ' + ((step - 1) % 30 + 1) + ' / 30' +
     (step === 60 ? ' · final: ' + duel.totals[duel.bots[0]] + '–' + duel.totals[duel.bots[1]] +
       (duel.draw ? ' · DRAW' : ' · ' + botById(duel.winner).name + ' wins the duel') : '');
   var rows = [];
-  for (var s = Math.max(1, step - 4); s <= step; s++) {
+  for (var s = Math.max(1, step - 3); s <= step; s++) {
     rows.push(logRowHtml(duel.legs[s <= 30 ? 0 : 1].entries[(s - 1) % 30]));
   }
   $('arena-log').innerHTML = rows.join('');
@@ -392,7 +445,9 @@ function openReplay(step) {
 function runRoundRobinLeaderboard() {
   var base = Number($('league-seed').value) || 0;
   var table = {};
-  REFERENCE_BOTS.forEach(function (b) { table[b.id] = { bot: b, p: 0, w: 0, d: 0, l: 0, pts: 0, score: 0 }; });
+  REFERENCE_BOTS.forEach(function (b) {
+    table[b.id] = { bot: b, p: 0, w: 0, d: 0, l: 0, pts: 0, score: 0, ordersWon: 0, ordersPlayed: 0, winMargin: 0 };
+  });
   var matrix = {};
   var pair = 0;
   for (var i = 0; i < REFERENCE_BOTS.length; i++) {
@@ -407,6 +462,12 @@ function runRoundRobinLeaderboard() {
           else if (duel.winner === bot.id) { row.w++; row.pts += 3; }
           else row.l++;
         });
+        duel.legs.forEach(function (leg) {
+          leg.entries.forEach(function (en) {
+            table[a.id].ordersPlayed++; table[b.id].ordersPlayed++;
+            if (en.winnerBot) { table[en.winnerBot].ordersWon++; table[en.winnerBot].winMargin += en.profit; }
+          });
+        });
         matrix[a.id + '>' + b.id] = (matrix[a.id + '>' + b.id] || 0) + (duel.draw ? 1 : duel.winner === a.id ? 3 : 0);
         matrix[b.id + '>' + a.id] = (matrix[b.id + '>' + a.id] || 0) + (duel.draw ? 1 : duel.winner === b.id ? 3 : 0);
       });
@@ -416,11 +477,27 @@ function runRoundRobinLeaderboard() {
   var rows = Object.keys(table).map(function (k) { return table[k]; })
     .sort(function (x, y) { return y.pts - x.pts || (y.score / y.p) - (x.score / x.p); });
   var maxPts = Math.max.apply(null, rows.map(function (r) { return r.pts; }).concat([1]));
-  $('league-table').innerHTML = '<table><tr><th>#</th><th>BOT</th><th>P</th><th>W</th><th>D</th><th>L</th><th>PTS</th><th>AVG SCORE</th><th>PROFIT / ORDER</th></tr>' +
+  leagueRows = rows;
+  // Podium: champion centre and tallest, silver left, bronze right.
+  var podiumOrder = [rows[1], rows[0], rows[2]];
+  var medals = ['silver', 'gold', 'bronze'];
+  var places = [2, 1, 3];
+  $('league-podium').innerHTML = '<div class="podium">' + podiumOrder.map(function (r, i) {
+    if (!r) return '<div></div>';
+    return '<div class="podium-card' + (places[i] === 1 ? ' first' : '') + '" style="--bot:' + r.bot.color + '">' +
+      '<span class="medal ' + medals[i] + '">' + places[i] + '</span>' +
+      botFigureSvg(r.bot, places[i] === 1, false) +
+      '<div><div class="podium-name">' + esc(r.bot.name) + (places[i] === 1 ? ' ♛' : '') + '</div>' +
+      '<div class="podium-tag">' + esc(r.bot.tagline) + '</div>' +
+      '<div class="podium-stats">' + r.w + 'W · ' + r.d + 'D · ' + r.l + 'L · avg ' + (r.score / r.p).toFixed(1) + '</div></div>' +
+      '<div class="podium-pts"><div class="n">' + r.pts + '</div><div class="l">POINTS</div></div></div>';
+  }).join('') + '</div>';
+  $('league-table').innerHTML = '<table><tr><th>#</th><th>BOT</th><th>P</th><th>W</th><th>D</th><th>L</th><th>WIN %</th><th>PTS</th><th>AVG SCORE</th><th>PROFIT / ORDER</th></tr>' +
     rows.map(function (r, idx) {
       return '<tr class="' + (idx === 0 ? 'champion' : '') + '"><td>' + (idx + 1) + '</td>' +
         '<td><span class="dot" style="background:' + r.bot.color + '"></span><b>' + esc(r.bot.name) + '</b></td>' +
         '<td>' + r.p + '</td><td>' + r.w + '</td><td>' + r.d + '</td><td>' + r.l + '</td>' +
+        '<td>' + Math.round(r.w / r.p * 100) + '%</td>' +
         '<td class="pts-cell"><span class="pts">' + r.pts + '</span><span class="pts-bar"><i style="width:' +
         Math.round(r.pts / maxPts * 100) + '%;background:' + r.bot.color + '"></i></span></td>' +
         '<td>' + (r.score / r.p).toFixed(1) + '</td><td>' + (r.score / (r.p * 60)).toFixed(2) + '</td></tr>';
@@ -435,10 +512,33 @@ function runRoundRobinLeaderboard() {
           return '<td class="' + (v >= 6 ? 'm6' : v >= 3 ? 'm3' : v > 0 ? 'm1' : 'm0') + '">' + v + '</td>';
         }).join('') + '</tr>';
     }).join('') + '</table>';
-  $('bot-cards').innerHTML = REFERENCE_BOTS.map(function (b) {
+  $('bot-cards').innerHTML = rows.map(function (r, idx) {
+    var b = r.bot;
+    var orderWinPct = r.ordersPlayed ? Math.round(r.ordersWon / r.ordersPlayed * 100) : 0;
+    var avgMargin = r.ordersWon ? (r.winMargin / r.ordersWon).toFixed(1) : '0.0';
     return '<div class="mini-card" style="--bot:' + b.color + '">' + botFaceSvg(b) +
-      '<div><div class="mn">' + esc(b.name) + '</div><div class="mt">' + esc(b.tagline) + '</div></div></div>';
+      '<div><div class="mn">#' + (idx + 1) + ' ' + esc(b.name) + '</div>' +
+      '<div class="mt">wins ' + orderWinPct + '% of orders · avg margin +' + avgMargin + '</div></div></div>';
   }).join('');
+}
+
+var leagueRows = [];
+
+// Leaderboard as CSV: rank, bot, record, points and per-order stats.
+function exportLeaderboardCsv() {
+  var lines = ['rank,bot,played,won,drawn,lost,win_pct,points,avg_score,profit_per_order,orders_won_pct,avg_win_margin'];
+  leagueRows.forEach(function (r, idx) {
+    lines.push([idx + 1, r.bot.name, r.p, r.w, r.d, r.l, Math.round(r.w / r.p * 100), r.pts,
+      (r.score / r.p).toFixed(1), (r.score / (r.p * 60)).toFixed(2),
+      r.ordersPlayed ? Math.round(r.ordersWon / r.ordersPlayed * 100) : 0,
+      r.ordersWon ? (r.winMargin / r.ordersWon).toFixed(1) : '0.0'].join(','));
+  });
+  var blob = new Blob([lines.join('\n')], { type: 'text/csv' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'botarena-leaderboard-seed-' + ($('league-seed').value || '0') + '.csv';
+  a.click();
+  URL.revokeObjectURL(a.href);
 }
 
 /* ---------------- Compare ---------------- */
@@ -474,7 +574,20 @@ function compareBotVersions() {
       '<td class="' + (delta > 0 ? 'delta-pos' : delta < 0 ? 'delta-neg' : '') + '">' + (delta > 0 ? '+' : '') + delta + '</td></tr>';
   }).join('');
   var totalDelta = totalY - totalX;
-  deltas.push({ label: 'TOTAL', delta: totalDelta, color: '#ffd166' });
+  deltas.push({ label: 'TOTAL', delta: totalDelta, color: '#ffb02e' });
+  var flips = changed.filter(function (c) { return c.catX !== c.catY; }).length;
+  function cvSide(bot, total, right) {
+    var face = '<svg class="cv-face" viewBox="0 0 80 84" aria-hidden="true">' + botHeadSvg(bot, 40, 44, 1.05) + '</svg>';
+    var name = '<div><div class="cv-name">' + esc(bot.name) + '</div>' +
+      '<div class="cv-total">total <b>' + total + '</b> vs same 3 opponents</div></div>';
+    return '<div class="cv-side' + (right ? ' right' : '') + '">' + (right ? name + face : face + name) + '</div>';
+  }
+  $('compare-verdict').innerHTML = '<div class="compare-verdict">' + cvSide(x, totalX, false) +
+    '<div class="cv-mid"><div class="cv-delta' + (totalDelta < 0 ? ' neg' : '') + '">' +
+    (totalDelta > 0 ? '+' : '') + totalDelta + '</div>' +
+    '<div class="cv-sub">' + esc(y.name) + ' vs ' + esc(x.name) + ' · same seeds · ' +
+    changed.length + '/180 orders changed · ' + flips + ' flipped winner</div></div>' +
+    cvSide(y, totalY, true) + '</div>';
   $('compare-table').innerHTML = '<table><tr><th>OPPONENT</th><th>' + esc(x.name) + '</th><th>' + esc(y.name) + '</th><th>Δ Y−X</th></tr>' +
     rows + '<tr class="champion"><td><b>TOTAL (3 duels)</b></td><td><b>' + totalX + '</b></td><td><b>' + totalY + '</b></td>' +
     '<td class="' + (totalDelta > 0 ? 'delta-pos' : totalDelta < 0 ? 'delta-neg' : '') + '">' + (totalDelta > 0 ? '+' : '') + totalDelta + '</td></tr></table>' +
@@ -496,7 +609,7 @@ function compareBotVersions() {
     return 'bid <b>' + (bid === null ? 'pass' : bid) + '</b> → ' + esc(who) + (entry.profit ? ' +' + entry.profit : '');
   }
   $('compare-changed').innerHTML = '<div class="scroll-box">' + (changed.length ? changed.map(function (c) {
-    return '<div class="changed-row"><span>vs ' + esc(c.opp.name) + '<br>L' + c.leg + ' #' + c.index + '</span>' +
+    return '<div class="changed-row' + (c.catX !== c.catY ? ' flip' : '') + '"><span>vs ' + esc(c.opp.name) + '<br>L' + c.leg + ' #' + c.index + '</span>' +
       '<span>' + esc(x.name) + ': ' + sideText(c.catX, c.ex, c.bidX, x.name, c.opp.name) + '</span>' +
       '<span>' + esc(y.name) + ': ' + sideText(c.catY, c.ey, c.bidY, y.name, c.opp.name) + '</span></div>';
   }).join('') : '<p class="dev-note">No order changed.</p>') + '</div>' +
@@ -542,8 +655,9 @@ function showScreen(name) {
 
 function init() {
   var params = new URLSearchParams(location.hash.replace(/^#/, ''));
-  // Cover staging: Marge vs Taktik v2, seed 1084, step 49 — running score
-  // 156-156, bids 21 vs 19 for a size-1 ceiling-28 order, +16 profit.
+  // Cover staging: Marge vs Taktik v2, seed 202, step 47 — running score
+  // 140-140 DEAD HEAT, bids 21 vs 20 for a size-2 ceiling-28 order,
+  // Marge wins it for +14, hash 7a07340f.
   fillBotSelect($('arena-a'), params.get('a') || 'marge');
   fillBotSelect($('arena-b'), params.get('b') || 'taktik2');
   // Replay staging: Taktik v2 vs Taktik v1, seed 6397, step 56 — equal
@@ -584,7 +698,27 @@ function init() {
   $('replay-back').addEventListener('click', function () { replay.step = Math.max(1, replay.step - 1); renderReplayStep(); });
   $('replay-slider').addEventListener('input', function () { replay.step = Number(this.value); renderReplayStep(); });
   $('league-run').addEventListener('click', runRoundRobinLeaderboard);
+  $('league-csv').addEventListener('click', exportLeaderboardCsv);
   $('compare-run').addEventListener('click', compareBotVersions);
+  // Keyboard: arrows step the active duel, space plays/pauses the arena,
+  // 1-5 switch screens. Ignored while typing in a form field.
+  document.addEventListener('keydown', function (ev) {
+    var tag = (ev.target && ev.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+    var active = document.querySelector('.screen.active');
+    var screen = active ? active.id.replace('screen-', '') : 'arena';
+    if (ev.key >= '1' && ev.key <= '5') {
+      showScreen(['arena', 'replay', 'leaderboard', 'compare', 'developer'][Number(ev.key) - 1]);
+    } else if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') {
+      var d = ev.key === 'ArrowRight' ? 1 : -1;
+      if (screen === 'replay') { replay.step = Math.min(60, Math.max(1, replay.step + d)); renderReplayStep(); }
+      else if (screen === 'arena') { stopPlay(); arena.step = Math.min(60, Math.max(1, arena.step + d)); renderArenaDuel(); }
+      ev.preventDefault();
+    } else if (ev.key === ' ' && screen === 'arena') {
+      $('arena-play').click();
+      ev.preventDefault();
+    }
+  });
   $('dev-export').addEventListener('click', exportDuelLog);
   $('dev-import').addEventListener('click', importDuelLog);
   $('dev-copy').addEventListener('click', function () {
@@ -602,7 +736,7 @@ function init() {
     URL.revokeObjectURL(a.href);
   });
 
-  var startStep = Math.min(60, Math.max(1, Number(params.get('step')) || 49));
+  var startStep = Math.min(60, Math.max(1, Number(params.get('step')) || 47));
   var replayStep = Math.min(60, Math.max(1, Number(params.get('rstep')) ||
     (replayFromArena ? Number(params.get('step')) || 56 : 56)));
   newArenaDuel(startStep);
